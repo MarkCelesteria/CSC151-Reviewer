@@ -26,6 +26,7 @@ import { SchedAlg, TopicId } from '../types/exam';
 import { CustomSelect, CustomSelectOption } from './CustomSelect';
 import { GanttChart } from './GanttChart';
 import { hasLessonAnimation, LessonAnimationPanel } from './LessonAnimations';
+import { LessonSummaryBacktrack } from './LessonSummaryBacktrack';
 
 interface LessonsViewProps {
   reviewedIds: string[];
@@ -50,6 +51,10 @@ export const LessonsView: React.FC<LessonsViewProps> = ({
   );
   const [innerTab, setInnerTab] = useState<'notes' | 'walkthrough' | 'animation'>('notes');
   const [stepIdx, setStepIdx] = useState<number>(0);
+  const [pendingSectionIdx, setPendingSectionIdx] = useState<number | null>(null);
+  const [visitHistory, setVisitHistory] = useState<string[]>(() => [
+    initialLessonId || LESSONS_BANK[0].id,
+  ]);
   const [lectureViewer, setLectureViewer] = useState<{
     youtubeId: string;
     mode: 'read' | 'watch';
@@ -72,6 +77,9 @@ export const LessonsView: React.FC<LessonsViewProps> = ({
   useEffect(() => {
     if (initialLessonId) {
       setActiveLessonId(initialLessonId);
+      setVisitHistory((prev) =>
+        prev[prev.length - 1] === initialLessonId ? prev : [...prev, initialLessonId]
+      );
       setViewMode('lessons');
       setInnerTab('notes');
     }
@@ -87,6 +95,14 @@ export const LessonsView: React.FC<LessonsViewProps> = ({
       setInnerTab('notes');
     }
   }, [lesson, innerTab]);
+
+  useEffect(() => {
+    if (innerTab === 'notes' && pendingSectionIdx !== null) {
+      const el = document.getElementById(`lesson-section-${pendingSectionIdx}`);
+      el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      setPendingSectionIdx(null);
+    }
+  }, [innerTab, pendingSectionIdx, activeLessonId]);
 
   const showAnimationTab = hasLessonAnimation(lesson);
 
@@ -113,11 +129,27 @@ export const LessonsView: React.FC<LessonsViewProps> = ({
 
   const selectLesson = (id: string) => {
     setActiveLessonId(id);
+    setVisitHistory((prev) => (prev[prev.length - 1] === id ? prev : [...prev, id]));
+    setInnerTab('notes');
     setStepIdx(0);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleJumpToSection = (sectionIndex: number) => {
+    if (innerTab === 'notes') {
+      const el = document.getElementById(`lesson-section-${sectionIndex}`);
+      el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      return;
+    }
+    setPendingSectionIdx(sectionIndex);
+    setInnerTab('notes');
   };
 
   const openLessonFromComparison = (lessonId: string) => {
     setActiveLessonId(lessonId);
+    setVisitHistory((prev) =>
+      prev[prev.length - 1] === lessonId ? prev : [...prev, lessonId]
+    );
     setInnerTab('notes');
     setViewMode('lessons');
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -567,9 +599,10 @@ export const LessonsView: React.FC<LessonsViewProps> = ({
                   {lesson.sections.map((sec, sIdx) => (
                     <div
                       key={sIdx}
-                      className={
+                      id={`lesson-section-${sIdx}`}
+                      className={`scroll-mt-24 ${
                         sIdx > 0 ? 'border-t border-slate-100 pt-5 dark:border-slate-800' : ''
-                      }
+                      }`}
                     >
                       <h3 className="font-display text-base font-bold text-slate-900 dark:text-slate-100">
                         {sec.heading}
@@ -1035,6 +1068,16 @@ export const LessonsView: React.FC<LessonsViewProps> = ({
                   <LessonAnimationPanel lesson={lesson} />
                 </div>
               )}
+
+              {/* End-of-Lesson Summary & Backtrack Index */}
+              <LessonSummaryBacktrack
+                currentLesson={lesson}
+                allLessons={LESSONS_BANK}
+                reviewedSet={reviewedSet}
+                visitHistory={visitHistory}
+                onSelectLesson={selectLesson}
+                onJumpToSection={handleJumpToSection}
+              />
 
               {/* Bottom Actions: Practice Links & Lesson Prev/Next */}
               <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-4 dark:border-slate-800">
