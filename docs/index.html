@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem('csc155-theme');
+          var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+          if (saved === 'dark' || (!saved && prefersDark)) {
+            document.documentElement.classList.add('dark');
+          }
+        } catch (e) {}
+      })();
+    </script>
+    <title>CSC155 OS Exam Prep v2 — Chapters 1–7 Study Lab &amp; Mock Exam</title>
+    <meta
+      name="description"
+      content="Operating Systems exam prep grounded in Silberschatz Operating System Concepts (10th Ed.) Chapters 1–7 with structured lessons, side-by-side comparisons, close-distractor MCQs, essay rubrics, and interactive CPU scheduling."
+    />
+    <meta property="og:title" content="CSC155 OS Exam Prep v2 — Chapters 1–7 Study Lab &amp; Mock Exam" />
+    <meta
+      property="og:description"
+      content="Operating Systems exam prep grounded in Silberschatz Operating System Concepts (10th Ed.) Chapters 1–7 with structured lessons, side-by-side comparisons, close-distractor MCQs, essay rubrics, and interactive CPU scheduling."
+    />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..700&family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <script type="module" crossorigin src="./assets/index-Cquk9ed7.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-D91dkbhq.css">
+  </head>
+  <body>
+    <div id="root"></div>
+  </body>
+</html>
