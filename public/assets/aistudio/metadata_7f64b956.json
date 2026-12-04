@@ -1,0 +1,6 @@
+{
+  "name": "CSC155 OS Exam Prep",
+  "description": "Focused Operating Systems exam preparation covering Topics 1–3 with close-distractor concept MCQs, multiple essay prompts with rubrics, and interactive problem-solving across every CPU scheduling algorithm.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
