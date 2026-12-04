@@ -12,12 +12,36 @@ import {
 } from 'lucide-react';
 import { LessonItem } from '../types/exam';
 import { SchedulingAnimator } from './SchedulingAnimator';
+import {
+  KernelArchBootVisualizer,
+  SyscallPipelineVisualizer,
+  TimerDualModeVisualizer,
+} from './visualizations/ArchitectureVisuals';
+import {
+  AdvancedSchedVisualizer,
+  CloneAndCancelVisualizer,
+} from './visualizations/ConcurrencyVisuals';
+import {
+  ClassicSyncVisualizer,
+  MonitorJavaPosixVisualizer,
+  RaceAndAtomicsVisualizer,
+  SemaphorePriorityVisualizer,
+} from './visualizations/SyncVisuals';
 
 const ANIMATED_CONCEPT_LESSON_IDS = new Set([
   'os-intro',
+  'os-ops',
+  'os-syscalls',
+  'os-arch-boot',
   'proc',
   'ipc',
   'threads',
+  'thr-lib',
+  'sch-adv',
+  'sync-tools',
+  'sync-sem-mon',
+  'sync-classic',
+  'sync-impl',
 ]);
 
 export function hasLessonAnimation(lesson: LessonItem): boolean {
@@ -826,12 +850,30 @@ export const LessonAnimationPanel: React.FC<{ lesson: LessonItem }> = ({ lesson 
   switch (lesson.id) {
     case 'os-intro':
       return <SyscallModeAnimator />;
+    case 'os-ops':
+      return <TimerDualModeVisualizer />;
+    case 'os-syscalls':
+      return <SyscallPipelineVisualizer />;
+    case 'os-arch-boot':
+      return <KernelArchBootVisualizer />;
     case 'proc':
       return <ProcessLifecycleAnimator />;
     case 'ipc':
       return <CircularBufferAnimator />;
     case 'threads':
       return <ThreadMappingAnimator />;
+    case 'thr-lib':
+      return <CloneAndCancelVisualizer />;
+    case 'sch-adv':
+      return <AdvancedSchedVisualizer />;
+    case 'sync-tools':
+      return <RaceAndAtomicsVisualizer />;
+    case 'sync-sem-mon':
+      return <SemaphorePriorityVisualizer />;
+    case 'sync-classic':
+      return <ClassicSyncVisualizer />;
+    case 'sync-impl':
+      return <MonitorJavaPosixVisualizer />;
     default:
       return null;
   }

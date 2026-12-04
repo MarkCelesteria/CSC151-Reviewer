@@ -6,6 +6,7 @@ import {
   Eraser,
   Eye,
   EyeOff,
+  GripVertical,
   Lightbulb,
   ListChecks,
   PlayCircle,
@@ -81,6 +82,16 @@ function mergeGantt(segs: GanttSegment[]): GanttSegment[] {
     }
   });
   return out;
+}
+
+function recomputeContiguous(segs: GanttSegment[]): GanttSegment[] {
+  let cursor = 0;
+  return segs.map((seg) => {
+    const dur = Math.max(1, seg.e - seg.s);
+    const next = { p: seg.p, s: cursor, e: cursor + dur };
+    cursor += dur;
+    return next;
+  });
 }
 
 function getAlgorithmRule(opt: SchedOptions): string {
@@ -191,16 +202,17 @@ export const SchedulingSolverCard: React.FC<SchedulingSolverCardProps> = ({
     }));
   };
 
-  const addGanttSlice = (label: string, explicitDur?: number) => {
-    let dur = explicitDur;
-    if (!dur) {
-      if (durMode === 'rem' && label !== 'idle' && label !== 'cs') {
-        const rem = remainingInDraft[label] ?? 1;
-        dur = rem > 0 ? rem : 1;
-      } else {
-        dur = Math.max(1, Math.floor(Number(sliceDur) || 1));
-      }
+  const getDurationForLabel = (label: string, explicitDur?: number) => {
+    if (explicitDur) return explicitDur;
+    if (durMode === 'rem' && label !== 'idle' && label !== 'cs') {
+      const rem = remainingInDraft[label] ?? 1;
+      return rem > 0 ? rem : 1;
     }
+    return Math.max(1, Math.floor(Number(sliceDur) || 1));
+  };
+
+  const addGanttSlice = (label: string, explicitDur?: number) => {
+    const dur = getDurationForLabel(label, explicitDur);
     setAttempt((prev) => {
       const start =
         prev.ganttDraft.length > 0
@@ -209,6 +221,55 @@ export const SchedulingSolverCard: React.FC<SchedulingSolverCardProps> = ({
       return {
         ...prev,
         ganttDraft: [...prev.ganttDraft, { p: label, s: start, e: start + dur }],
+      };
+    });
+  };
+
+  const mergedDraft = useMemo(
+    () => mergeGantt(attempt.ganttDraft),
+    [attempt.ganttDraft]
+  );
+
+  const handleDropNewOnGantt = (label: string, insertIndex: number) => {
+    if (forceReveal) return;
+    const explicitDur =
+      label === 'cs'
+        ? opt.cs ?? 1
+        : label === 'idle' && durMode === 'rem'
+          ? 1
+          : undefined;
+    const dur = getDurationForLabel(label, explicitDur);
+    setAttempt((prev) => {
+      const base = mergeGantt(prev.ganttDraft);
+      const clampedIdx = Math.max(0, Math.min(base.length, insertIndex));
+      const next = [...base];
+      next.splice(clampedIdx, 0, { p: label, s: 0, e: dur });
+      return { ...prev, ganttDraft: recomputeContiguous(next) };
+    });
+  };
+
+  const handleReorderGantt = (fromIndex: number, insertIndex: number) => {
+    if (forceReveal) return;
+    setAttempt((prev) => {
+      const base = mergeGantt(prev.ganttDraft);
+      if (fromIndex < 0 || fromIndex >= base.length) return prev;
+      let targetIdx = Math.max(0, Math.min(base.length, insertIndex));
+      if (targetIdx > fromIndex) targetIdx -= 1;
+      if (targetIdx === fromIndex) return prev;
+      const next = [...base];
+      const [moved] = next.splice(fromIndex, 1);
+      next.splice(targetIdx, 0, moved);
+      return { ...prev, ganttDraft: recomputeContiguous(next) };
+    });
+  };
+
+  const handleRemoveGanttBlock = (index: number) => {
+    if (forceReveal) return;
+    setAttempt((prev) => {
+      const base = mergeGantt(prev.ganttDraft);
+      return {
+        ...prev,
+        ganttDraft: recomputeContiguous(base.filter((_, i) => i !== index)),
       };
     });
   };
@@ -493,7 +554,7 @@ export const SchedulingSolverCard: React.FC<SchedulingSolverCardProps> = ({
               </div>
             </div>
 
-            {/* Process Append Chips showing AT & Remaining Burst */}
+            {/* Draggable Process Cards showing AT & Remaining Burst */}
             <div className="flex flex-wrap gap-2">
               {procs.map((p) => {
                 const rem = remainingInDraft[p.id] ?? p.bt;
@@ -503,9 +564,19 @@ export const SchedulingSolverCard: React.FC<SchedulingSolverCardProps> = ({
                   <button
                     key={p.id}
                     type="button"
+                    draggable={!forceReveal}
+                    onDragStart={(e) => {
+                      e.dataTransfer.effectAllowed = 'copy';
+                      e.dataTransfer.setData(
+                        'application/x-csc-gantt',
+                        JSON.stringify({ kind: 'new', label: p.id })
+                      );
+                      e.dataTransfer.setData('text/plain', p.id);
+                    }}
                     disabled={forceReveal}
                     onClick={() => addGanttSlice(p.id)}
-                    className={`inline-flex items-center gap-2 rounded-md border px-3 py-1.5 text-xs transition-colors disabled:opacity-50 ${
+                    title="Drag onto the Gantt chart below (even before another block) or click to append"
+                    className={`inline-flex cursor-grab items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs transition-colors active:cursor-grabbing disabled:cursor-not-allowed disabled:opacity-50 ${
                       isAllocated
                         ? 'border-emerald-200 bg-emerald-50/50 text-emerald-800 dark:border-emerald-800/60 dark:bg-emerald-950/30 dark:text-emerald-300'
                         : notArrivedYet
@@ -513,7 +584,8 @@ export const SchedulingSolverCard: React.FC<SchedulingSolverCardProps> = ({
                           : 'border-slate-300 bg-white text-slate-900 hover:border-sky-600 hover:bg-sky-50/50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:border-sky-400'
                     }`}
                   >
-                    <Plus className="h-3.5 w-3.5 shrink-0" />
+                    <GripVertical className="h-3.5 w-3.5 shrink-0 opacity-45" />
+                    <Plus className="h-3 w-3 shrink-0" />
                     <span className="font-mono font-bold">{p.id}</span>
                     <span className="font-mono text-[11px] opacity-75 tabular-nums">
                       AT {p.at}
@@ -526,6 +598,15 @@ export const SchedulingSolverCard: React.FC<SchedulingSolverCardProps> = ({
 
               <button
                 type="button"
+                draggable={!forceReveal}
+                onDragStart={(e) => {
+                  e.dataTransfer.effectAllowed = 'copy';
+                  e.dataTransfer.setData(
+                    'application/x-csc-gantt',
+                    JSON.stringify({ kind: 'new', label: 'idle' })
+                  );
+                  e.dataTransfer.setData('text/plain', 'idle');
+                }}
                 disabled={forceReveal}
                 onClick={() =>
                   addGanttSlice(
@@ -533,26 +614,52 @@ export const SchedulingSolverCard: React.FC<SchedulingSolverCardProps> = ({
                     durMode === 'rem' ? 1 : Math.max(1, Math.floor(Number(sliceDur) || 1))
                   )
                 }
-                className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-slate-100 px-3 py-1.5 font-mono text-xs font-medium text-slate-700 hover:border-slate-500 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:border-slate-500"
+                className="inline-flex cursor-grab items-center gap-1.5 rounded-md border border-slate-300 bg-slate-100 px-3 py-1.5 font-mono text-xs font-medium text-slate-700 hover:border-slate-500 active:cursor-grabbing disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:border-slate-500"
               >
-                <Plus className="h-3.5 w-3.5" />
+                <GripVertical className="h-3.5 w-3.5 opacity-45" />
                 <span>idle</span>
               </button>
 
               {(opt.cs ?? 0) > 0 && (
                 <button
                   type="button"
+                  draggable={!forceReveal}
+                  onDragStart={(e) => {
+                    e.dataTransfer.effectAllowed = 'copy';
+                    e.dataTransfer.setData(
+                      'application/x-csc-gantt',
+                      JSON.stringify({ kind: 'new', label: 'cs' })
+                    );
+                    e.dataTransfer.setData('text/plain', 'cs');
+                  }}
                   disabled={forceReveal}
                   onClick={() => addGanttSlice('cs', opt.cs ?? 1)}
-                  className="inline-flex items-center gap-1.5 rounded-md border border-amber-300 bg-amber-50 px-3 py-1.5 font-mono text-xs font-medium text-amber-900 hover:border-amber-500 disabled:opacity-50 dark:border-amber-700 dark:bg-amber-950/60 dark:text-amber-200"
+                  className="inline-flex cursor-grab items-center gap-1.5 rounded-md border border-amber-300 bg-amber-50 px-3 py-1.5 font-mono text-xs font-medium text-amber-900 hover:border-amber-500 active:cursor-grabbing disabled:opacity-50 dark:border-amber-700 dark:bg-amber-950/60 dark:text-amber-200"
                 >
-                  <Plus className="h-3.5 w-3.5" />
+                  <GripVertical className="h-3.5 w-3.5 opacity-45" />
                   <span>cs ({opt.cs})</span>
                 </button>
               )}
             </div>
 
-            <GanttChart segments={mergeGantt(attempt.ganttDraft)} compact interactive />
+            {attempt.ganttDraft.length > 0 && !forceReveal && (
+              <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                Tip: Drag any block on the Gantt bar directly (e.g., drag{' '}
+                <span className="font-mono font-semibold">P2</span> in front of{' '}
+                <span className="font-mono font-semibold">P1</span>), or click a block to move or
+                remove it.
+              </p>
+            )}
+
+            <GanttChart
+              segments={mergedDraft}
+              compact
+              interactive
+              editable={!forceReveal}
+              onDropNewBlock={handleDropNewOnGantt}
+              onReorderBlock={handleReorderGantt}
+              onRemoveBlock={handleRemoveGanttBlock}
+            />
 
             {isGraded && attempt.ganttDraft.length > 0 && (
               <div

@@ -27,6 +27,7 @@ import { CustomSelect, CustomSelectOption } from './CustomSelect';
 import { GanttChart } from './GanttChart';
 import { hasLessonAnimation, LessonAnimationPanel } from './LessonAnimations';
 import { LessonSummaryBacktrack } from './LessonSummaryBacktrack';
+import { LessonSectionDiagram } from './visualizations/LessonVectorDiagrams';
 
 interface LessonsViewProps {
   reviewedIds: string[];
@@ -588,7 +589,7 @@ export const LessonsView: React.FC<LessonsViewProps> = ({
                     }`}
                   >
                     <PlayCircle className="h-3.5 w-3.5" />
-                    <span>Interactive Animation</span>
+                    <span>Interactive Visualization</span>
                   </button>
                 )}
               </div>
@@ -684,6 +685,8 @@ export const LessonsView: React.FC<LessonsViewProps> = ({
                           {sec.code}
                         </pre>
                       )}
+
+                      <LessonSectionDiagram lessonId={lesson.id} sectionIndex={sIdx} />
 
                       {sec.callout && (
                         <div
@@ -868,6 +871,30 @@ export const LessonsView: React.FC<LessonsViewProps> = ({
                           );
                         })}
                       </div>
+                    </div>
+                  )}
+
+                  {showAnimationTab && (
+                    <div className="flex flex-col gap-2.5 rounded-lg border border-sky-200 bg-sky-50/70 p-4 sm:flex-row sm:items-center sm:justify-between dark:border-sky-800/80 dark:bg-sky-950/35">
+                      <div className="min-w-0">
+                        <div className="text-xs font-bold text-sky-950 dark:text-sky-200">
+                          Interactive Visualization Available
+                        </div>
+                        <p className="mt-0.5 text-xs text-sky-900/85 dark:text-sky-300/90">
+                          Step through this lesson’s interactive simulator and diagram before moving on.
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setInnerTab('animation');
+                          window.scrollTo({ top: 0, behavior: 'smooth' });
+                        }}
+                        className="inline-flex shrink-0 items-center gap-1.5 self-start whitespace-nowrap rounded-md bg-sky-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-sky-700 sm:self-auto dark:bg-sky-500 dark:text-slate-950 dark:hover:bg-sky-400"
+                      >
+                        <PlayCircle className="h-3.5 w-3.5" />
+                        <span>Open Visualization</span>
+                      </button>
                     </div>
                   )}
                 </div>

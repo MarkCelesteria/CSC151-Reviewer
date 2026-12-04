@@ -1,7 +1,7 @@
 (function () {
   var base = './docs/';
-  var css = "assets/index-B8xnJlnU.css";
-  var js = "assets/index-BDLhEnXu.js";
+  var css = "assets/index-DG7J2pC2.css";
+  var js = "assets/index-DLK56a3e.js";
   if (css) {
     var link = document.createElement('link');
     link.rel = 'stylesheet';
