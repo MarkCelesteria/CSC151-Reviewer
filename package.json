@@ -9,7 +9,7 @@
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
-    "build:pages": "vite build && rm -rf docs && cp -r dist docs && rm -rf docs/assets/aistudio && touch docs/.nojekyll"
+    "build:pages": "node scripts/build-pages.mjs"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",
